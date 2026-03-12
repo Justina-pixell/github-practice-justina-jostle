@@ -1,32 +1,15 @@
 (() => {
 
-console.log("RecipeApp initializing...");
-
-// ------------------ DATA ------------------
-
 const recipes = [
-
 {
 id:1,
 title:"Spaghetti Carbonara",
 time:25,
 difficulty:"easy",
-description:"Classic creamy pasta dish.",
-category:"pasta",
-ingredients:["Spaghetti","Eggs","Pancetta","Parmesan","Black Pepper"],
-steps:[
-"Boil pasta",
-{
-text:"Prepare sauce",
-substeps:[
-"Beat eggs",
-"Add cheese",
-"Mix pepper"
-]
-},
-"Combine pasta and sauce",
-"Serve immediately"
-]
+description:"Classic creamy pasta.",
+ingredients:["spaghetti","egg","cheese","pepper"],
+steps:["Boil pasta","Mix sauce","Combine"],
+category:"pasta"
 },
 
 {
@@ -34,22 +17,10 @@ id:2,
 title:"Chicken Tikka Masala",
 time:45,
 difficulty:"medium",
-description:"Creamy spiced tomato curry.",
-category:"curry",
-ingredients:["Chicken","Yogurt","Tomato","Garlic","Spices"],
-steps:[
-"Marinate chicken",
-"Cook chicken",
-{
-text:"Prepare sauce",
-substeps:[
-"Cook onions",
-"Add tomato",
-"Add spices"
-]
-},
-"Combine chicken with sauce"
-]
+description:"Indian curry dish.",
+ingredients:["chicken","tomato","spices"],
+steps:["Cook chicken","Prepare sauce","Combine"],
+category:"curry"
 },
 
 {
@@ -57,15 +28,10 @@ id:3,
 title:"Greek Salad",
 time:15,
 difficulty:"easy",
-description:"Fresh salad with feta and olives.",
-category:"salad",
-ingredients:["Tomato","Cucumber","Feta","Olives","Olive Oil"],
-steps:[
-"Chop vegetables",
-"Add olives and feta",
-"Toss with olive oil",
-"Serve fresh"
-]
+description:"Fresh vegetable salad.",
+ingredients:["tomato","cucumber","feta"],
+steps:["Chop vegetables","Mix","Serve"],
+category:"salad"
 },
 
 {
@@ -73,164 +39,47 @@ id:4,
 title:"Beef Wellington",
 time:120,
 difficulty:"hard",
-description:"Tender beef wrapped in pastry.",
-category:"meat",
-ingredients:["Beef","Mushrooms","Puff Pastry","Egg","Garlic"],
-steps:[
-"Prepare mushroom duxelles",
-"Wrap beef in pastry",
-"Bake in oven",
-"Rest and slice"
-]
-},
-
-{
-id:5,
-title:"Vegetable Stir Fry",
-time:20,
-difficulty:"easy",
-description:"Quick mixed vegetable stir fry.",
-category:"vegetarian",
-ingredients:["Broccoli","Carrots","Soy Sauce","Garlic","Ginger"],
-steps:[
-"Heat wok",
-"Add vegetables",
-"Stir fry quickly",
-"Add sauce",
-"Serve hot"
-]
-},
-
-{
-id:6,
-title:"Pad Thai",
-time:30,
-difficulty:"medium",
-description:"Thai stir fried noodles.",
-category:"noodles",
-ingredients:["Rice Noodles","Shrimp","Egg","Peanuts","Tamarind"],
-steps:[
-"Cook noodles",
-"Stir fry shrimp",
-"Add eggs",
-"Combine with sauce",
-"Top with peanuts"
-]
-},
-
-{
-id:7,
-title:"Margherita Pizza",
-time:60,
-difficulty:"medium",
-description:"Classic Italian pizza.",
-category:"pizza",
-ingredients:["Pizza Dough","Tomato","Mozzarella","Basil"],
-steps:[
-"Prepare dough",
-"Spread tomato sauce",
-"Add cheese",
-"Bake pizza",
-"Garnish with basil"
-]
-},
-
-{
-id:8,
-title:"Homemade Croissants",
-time:180,
-difficulty:"hard",
-description:"Flaky French pastry.",
-category:"baking",
-ingredients:["Flour","Butter","Yeast","Milk","Sugar"],
-steps:[
-"Prepare dough",
-"Layer butter",
-"Fold dough repeatedly",
-"Bake until golden"
-]
+description:"Beef wrapped in pastry.",
+ingredients:["beef","mushroom","pastry"],
+steps:["Prepare beef","Wrap","Bake"],
+category:"meat"
 }
-
 ];
 
-// ------------------ STATE ------------------
+let currentFilter = "all";
+let currentSort = "none";
+let searchQuery = "";
 
-let currentFilter="all";
-let currentSort="none";
+let favorites =
+JSON.parse(localStorage.getItem("recipeFavorites")) || [];
 
-const recipeContainer=document.querySelector("#recipe-container");
-const filterButtons=document.querySelectorAll("[data-filter]");
-const sortButtons=document.querySelectorAll("[data-sort]");
+const recipeContainer = document.querySelector("#recipe-container");
+const filterButtons = document.querySelectorAll("[data-filter]");
+const sortButtons = document.querySelectorAll("[data-sort]");
+const searchInput = document.querySelector("#search-input");
+const clearSearch = document.querySelector("#clear-search");
+const recipeCounter = document.querySelector("#recipe-counter");
 
-// ------------------ RECURSION ------------------
+const createRecipeCard = (recipe) => {
 
-const renderSteps=(steps,level=0)=>{
+const isFavorite = favorites.includes(recipe.id);
 
-let html="<ul>";
-
-steps.forEach(step=>{
-
-if(typeof step==="string"){
-
-html+=`<li>${step}</li>`;
-
-}else{
-
-html+=`<li>${step.text}`;
-html+=renderSteps(step.substeps,level+1);
-html+="</li>";
-
-}
-
-});
-
-html+="</ul>";
-
-return html;
-
-};
-
-// ------------------ CARD TEMPLATE ------------------
-
-const createRecipeCard=(recipe)=>{
-
-return`
-
-<div class="recipe-card" data-id="${recipe.id}">
+return `
+<div class="recipe-card">
 
 <h3>${recipe.title}</h3>
 
-<div class="recipe-meta">
-<span>⏱️ ${recipe.time} min</span>
-<span class="difficulty ${recipe.difficulty}">
-${recipe.difficulty}
-</span>
-</div>
+<button
+class="favorite-btn ${isFavorite ? "favorite":""}"
+data-recipe-id="${recipe.id}"
+>
+♥
+</button>
 
 <p>${recipe.description}</p>
 
-<button class="toggle-btn"
-data-toggle="steps"
-data-recipe-id="${recipe.id}">
-Show Steps
-</button>
-
-<button class="toggle-btn"
-data-toggle="ingredients"
-data-recipe-id="${recipe.id}">
-Show Ingredients
-</button>
-
-<div class="steps-container"
-data-recipe-id="${recipe.id}">
-${renderSteps(recipe.steps)}
-</div>
-
-<div class="ingredients-container"
-data-recipe-id="${recipe.id}">
-<ul>
-${recipe.ingredients.map(i=>`<li>${i}</li>`).join("")}
-</ul>
+<div class="recipe-meta">
+⏱️ ${recipe.time} min | ${recipe.difficulty}
 </div>
 
 </div>
@@ -238,23 +87,55 @@ ${recipe.ingredients.map(i=>`<li>${i}</li>`).join("")}
 
 };
 
-// ------------------ FILTER ------------------
+const renderRecipes = (list) => {
 
-const applyFilter=(recipes,filter)=>{
+recipeContainer.innerHTML =
+list.map(createRecipeCard).join("");
+
+};
+
+const applySearch = (recipes, query) => {
+
+if(!query) return recipes;
+
+const q = query.toLowerCase();
+
+return recipes.filter(recipe => {
+
+const titleMatch =
+recipe.title.toLowerCase().includes(q);
+
+const ingredientMatch =
+recipe.ingredients.some(i =>
+i.toLowerCase().includes(q)
+);
+
+return titleMatch || ingredientMatch;
+
+});
+
+};
+
+const applyFilter = (recipes, filter) => {
 
 switch(filter){
 
-case"easy":
-return recipes.filter(r=>r.difficulty==="easy");
+case "easy":
+return recipes.filter(r => r.difficulty==="easy");
 
-case"medium":
-return recipes.filter(r=>r.difficulty==="medium");
+case "medium":
+return recipes.filter(r => r.difficulty==="medium");
 
-case"hard":
-return recipes.filter(r=>r.difficulty==="hard");
+case "hard":
+return recipes.filter(r => r.difficulty==="hard");
 
-case"quick":
-return recipes.filter(r=>r.time<=30);
+case "quick":
+return recipes.filter(r => r.time<=30);
+
+case "favorites":
+return recipes.filter(r =>
+favorites.includes(r.id)
+);
 
 default:
 return recipes;
@@ -263,19 +144,21 @@ return recipes;
 
 };
 
-// ------------------ SORT ------------------
+const applySort = (recipes, sort) => {
 
-const applySort=(recipes,sort)=>{
-
-const copy=[...recipes];
+const copy = [...recipes];
 
 switch(sort){
 
-case"name":
-return copy.sort((a,b)=>a.title.localeCompare(b.title));
+case "name":
+return copy.sort((a,b)=>
+a.title.localeCompare(b.title)
+);
 
-case"time":
-return copy.sort((a,b)=>a.time-b.time);
+case "time":
+return copy.sort((a,b)=>
+a.time - b.time
+);
 
 default:
 return copy;
@@ -284,99 +167,110 @@ return copy;
 
 };
 
-// ------------------ RENDER ------------------
+const updateCounter = (visible,total) => {
 
-const renderRecipes=(list)=>{
-
-recipeContainer.innerHTML=list
-.map(createRecipeCard)
-.join("");
+recipeCounter.textContent =
+`Showing ${visible} of ${total} recipes`;
 
 };
 
-const updateDisplay=()=>{
+const updateDisplay = () => {
 
-let result=recipes;
+let result = recipes;
 
-result=applyFilter(result,currentFilter);
-result=applySort(result,currentSort);
+result = applySearch(result, searchQuery);
+result = applyFilter(result, currentFilter);
+result = applySort(result, currentSort);
+
+updateCounter(result.length, recipes.length);
 
 renderRecipes(result);
 
 };
 
-// ------------------ BUTTON STATE ------------------
+const toggleFavorite = (id) => {
 
-const updateActiveButtons=()=>{
+if(favorites.includes(id)){
+
+favorites =
+favorites.filter(f => f !== id);
+
+}else{
+
+favorites.push(id);
+
+}
+
+localStorage.setItem(
+"recipeFavorites",
+JSON.stringify(favorites)
+);
+
+updateDisplay();
+
+};
+
+recipeContainer.addEventListener("click", (e)=>{
+
+if(e.target.classList.contains("favorite-btn")){
+
+const id =
+Number(e.target.dataset.recipeId);
+
+toggleFavorite(id);
+
+}
+
+});
 
 filterButtons.forEach(btn=>{
-btn.classList.toggle(
-"active",
-btn.dataset.filter===currentFilter
-);
+
+btn.addEventListener("click", ()=>{
+
+currentFilter = btn.dataset.filter;
+
+updateDisplay();
+
+});
+
 });
 
 sortButtons.forEach(btn=>{
-btn.classList.toggle(
-"active",
-btn.dataset.sort===currentSort
-);
-});
 
-};
+btn.addEventListener("click", ()=>{
 
-// ------------------ EVENT DELEGATION ------------------
-
-const handleToggleClick=(e)=>{
-
-if(!e.target.classList.contains("toggle-btn")) return;
-
-const recipeId=e.target.dataset.recipeId;
-const toggleType=e.target.dataset.toggle;
-
-const container=document.querySelector(
-`.${toggleType}-container[data-recipe-id="${recipeId}"]`
-);
-
-container.classList.toggle("visible");
-
-e.target.textContent=
-container.classList.contains("visible")
-? `Hide ${toggleType}`
-: `Show ${toggleType}`;
-
-};
-
-// ------------------ EVENT LISTENERS ------------------
-
-filterButtons.forEach(btn=>{
-btn.addEventListener("click",()=>{
-currentFilter=btn.dataset.filter;
-updateActiveButtons();
-updateDisplay();
-});
-});
-
-sortButtons.forEach(btn=>{
-btn.addEventListener("click",()=>{
-currentSort=btn.dataset.sort;
-updateActiveButtons();
-updateDisplay();
-});
-});
-
-recipeContainer.addEventListener("click",handleToggleClick);
-
-// ------------------ INIT ------------------
-
-const init=()=>{
+currentSort = btn.dataset.sort;
 
 updateDisplay();
 
-console.log("RecipeApp ready!");
+});
 
-};
+});
 
-init();
+let debounceTimer;
+
+searchInput.addEventListener("input", ()=>{
+
+clearTimeout(debounceTimer);
+
+debounceTimer = setTimeout(()=>{
+
+searchQuery = searchInput.value;
+
+updateDisplay();
+
+},300);
+
+});
+
+clearSearch.addEventListener("click", ()=>{
+
+searchInput.value = "";
+searchQuery = "";
+updateDisplay();
+
+});
+
+updateDisplay();
 
 })();
